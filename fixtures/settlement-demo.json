@@ -1,0 +1,153 @@
+[
+  {
+    "action": "open-mud-bag",
+    "data": {
+      "bag": "archive-bag",
+      "carts": [
+        {"cart": "甲", "weight_g": 100},
+        {"cart": "乙", "weight_g": 200},
+        {"cart": "丙", "weight_g": 450},
+        {"cart": "丁", "weight_g": 900}
+      ],
+      "slips": [
+        {"slip": "slip-1", "verdict": "qualified", "carts": ["甲", "乙", "丙", "丁"], "lookup_fee": 30},
+        {"slip": "slip-2", "verdict": "qualified", "carts": ["甲", "乙"], "lookup_fee": 10},
+        {"slip": "slip-3", "verdict": "rejected", "carts": ["甲", "乙", "丙", "丁"], "lookup_fee": 17},
+        {"slip": "slip-4", "verdict": "rejected", "carts": ["甲", "乙", "丁"], "lookup_fee": 25}
+      ],
+      "max_overpay": 0,
+      "avg_lookup_budget": 32
+    },
+    "expect": {
+      "bag": "archive-bag",
+      "opened": true,
+      "matchings": 8,
+      "worst_overpay": 0,
+      "expected_lookup_fee": {"numerator": 32, "denominator": 1, "rounded_cents": 32},
+      "budgets": {"max_overpay": 0, "avg_lookup_budget": 32,
+                  "manager_kept": true, "accountant_kept": true},
+      "next_move": {"move": "lookup", "slip": "slip-3", "fee": 17}
+    }
+  },
+  {
+    "action": "settle-mud-bag",
+    "data": {"bag": "archive-bag"},
+    "error": 409
+  },
+  {
+    "action": "report-slip-lookup",
+    "data": {"bag": "archive-bag", "slip": "slip-3", "cart": "丙"},
+    "expect": {
+      "recorded": true,
+      "lookup_fees": 17,
+      "next_move": {"move": "lookup", "slip": "slip-4", "fee": 25}
+    }
+  },
+  {
+    "action": "report-slip-lookup",
+    "data": {"bag": "archive-bag", "slip": "slip-4", "cart": "丁"},
+    "expect": {
+      "recorded": true,
+      "lookup_fees": 42,
+      "next_move": {"move": "settle", "pay": 300}
+    }
+  },
+  {
+    "action": "settle-mud-bag",
+    "data": {"bag": "archive-bag"},
+    "expect": {"settled": true, "paid": 300, "lookup_fees": 42, "difference": null}
+  },
+  {
+    "action": "record-mud-manifest",
+    "data": {
+      "bag": "archive-bag",
+      "assignment": {"slip-1": "乙", "slip-2": "甲", "slip-3": "丙", "slip-4": "丁"}
+    },
+    "expect": {"recorded": true, "due": 300, "difference": 0}
+  },
+  {
+    "action": "read-mud-settlement",
+    "data": {"bag": "archive-bag"},
+    "expect": {"status": "settled", "worst_overpay": 0}
+  },
+  {
+    "action": "open-mud-bag",
+    "data": {
+      "bag": "blurred-bag",
+      "carts": [
+        {"cart": "c1", "weight_g": 100},
+        {"cart": "c2", "weight_g": 100},
+        {"cart": "c3", "weight_g": 800}
+      ],
+      "slips": [
+        {"slip": "s1", "verdict": "qualified", "carts": ["c1", "c2", "c3"], "lookup_fee": 30},
+        {"slip": "s2", "verdict": "rejected", "carts": ["c1", "c2", "c3"], "lookup_fee": 30},
+        {"slip": "s3", "verdict": "rejected", "carts": ["c1", "c2", "c3"], "lookup_fee": 30}
+      ],
+      "max_overpay": 10000,
+      "avg_lookup_budget": 0
+    },
+    "expect": {
+      "bag": "blurred-bag",
+      "matchings": 6,
+      "worst_overpay": 233,
+      "next_move": {"move": "settle", "pay": 333}
+    }
+  },
+  {
+    "action": "settle-mud-bag",
+    "data": {"bag": "blurred-bag"},
+    "expect": {"settled": true, "paid": 333, "lookup_fees": 0}
+  },
+  {
+    "action": "record-mud-manifest",
+    "data": {
+      "bag": "blurred-bag",
+      "assignment": {"s1": "c3", "s2": "c1", "s3": "c2"}
+    },
+    "expect": {"recorded": true, "due": 800, "difference": -467}
+  },
+  {
+    "action": "open-mud-bag",
+    "data": {
+      "bag": "pair-bag",
+      "carts": [
+        {"cart": "d1", "weight_g": 100},
+        {"cart": "d2", "weight_g": 900}
+      ],
+      "slips": [
+        {"slip": "q1", "verdict": "qualified", "carts": ["d1", "d2"], "lookup_fee": 30},
+        {"slip": "q2", "verdict": "rejected", "carts": ["d1", "d2"], "lookup_fee": 30}
+      ],
+      "max_overpay": 100,
+      "avg_lookup_budget": 10
+    },
+    "expect": {
+      "worst_overpay": 0,
+      "budgets": {"max_overpay": 100, "avg_lookup_budget": 10,
+                  "manager_kept": true, "accountant_kept": false},
+      "next_move": {"move": "lookup", "slip": "q1", "fee": 30}
+    }
+  },
+  {
+    "action": "report-slip-lookup",
+    "data": {"bag": "pair-bag", "slip": "q1", "cart": "d1"},
+    "expect": {"recorded": true, "lookup_fees": 30,
+               "next_move": {"move": "settle", "pay": 100}}
+  },
+  {
+    "action": "settle-mud-bag",
+    "data": {"bag": "pair-bag"},
+    "expect": {"settled": true, "paid": 100, "lookup_fees": 30}
+  },
+  {
+    "action": "record-mud-manifest",
+    "data": {"bag": "pair-bag", "assignment": {"q1": "d1", "q2": "d2"}},
+    "expect": {"recorded": true, "due": 100, "difference": 0}
+  },
+  {
+    "action": "read-cart-result",
+    "data": {"cart": "d2"},
+    "expect": {"cart": "d2"}
+  }
+]

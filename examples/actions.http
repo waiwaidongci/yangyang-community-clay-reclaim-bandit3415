@@ -143,3 +143,75 @@ Content-Type: application/json
   "weight_g": 800,
   "max_reject_g": 250
 }
+
+###
+
+# 8. 开袋定价：甲乙丙丁四车，头两张单合格，经理不肯多垫，会计平均可花32分
+POST {{base}}/v1/actions/open-mud-bag
+Content-Type: application/json
+
+{
+  "bag": "archive-bag",
+  "carts": [
+    {"cart": "甲", "weight_g": 100},
+    {"cart": "乙", "weight_g": 200},
+    {"cart": "丙", "weight_g": 450},
+    {"cart": "丁", "weight_g": 900}
+  ],
+  "slips": [
+    {"slip": "slip-1", "verdict": "qualified", "carts": ["甲", "乙", "丙", "丁"], "lookup_fee": 30},
+    {"slip": "slip-2", "verdict": "qualified", "carts": ["甲", "乙"], "lookup_fee": 10},
+    {"slip": "slip-3", "verdict": "rejected", "carts": ["甲", "乙", "丙", "丁"], "lookup_fee": 17},
+    {"slip": "slip-4", "verdict": "rejected", "carts": ["甲", "乙", "丁"], "lookup_fee": 25}
+  ],
+  "max_overpay": 0,
+  "avg_lookup_budget": 32
+}
+
+###
+
+# 9. 登记档案室答复：slip-3 认出丙，柜台指示再查 slip-4
+POST {{base}}/v1/actions/report-slip-lookup
+Content-Type: application/json
+
+{"bag": "archive-bag", "slip": "slip-3", "cart": "丙"}
+
+###
+
+# 10. 第二张单认出丁，柜台指示付300分买断
+POST {{base}}/v1/actions/report-slip-lookup
+Content-Type: application/json
+
+{"bag": "archive-bag", "slip": "slip-4", "cart": "丁"}
+
+###
+
+# 11. 结清：付300分，查档费共42分
+POST {{base}}/v1/actions/settle-mud-bag
+Content-Type: application/json
+
+{"bag": "archive-bag"}
+
+###
+
+# 12. 晚到底联认全车号，差额单列
+POST {{base}}/v1/actions/record-mud-manifest
+Content-Type: application/json
+
+{"bag": "archive-bag", "assignment": {"slip-1": "乙", "slip-2": "甲", "slip-3": "丙", "slip-4": "丁"}}
+
+###
+
+# 13. 凭袋号回读结款记录
+POST {{base}}/v1/actions/read-mud-settlement
+Content-Type: application/json
+
+{"bag": "archive-bag"}
+
+###
+
+# 14. 化验员凭原车回执查认回的检验结果
+POST {{base}}/v1/actions/read-cart-result
+Content-Type: application/json
+
+{"cart": "丙"}
